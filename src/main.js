@@ -172,16 +172,56 @@ const products = [
 ]
 
 const categories = ['All', ...new Set(products.map((product) => product.category))]
+const logoPath = `${import.meta.env.BASE_URL}mangaHouseLogo.svg`
+
+const redeemProfile = {
+  userName: 'Aiko Bennett',
+  memberSince: 'March 2026',
+  shirtId: 'EL-MH-0217',
+  tier: 'Layer Collector',
+  tapsThisMonth: 18,
+  redeemableCoffees: 3,
+  totalBeans: 42,
+  nextRewardAt: 48,
+  favoriteDrink: 'Panel Break Latte',
+  lastTap: 'Today, 3:14 PM',
+}
+
+const redeemHistory = [
+  {
+    reward: 'Panel Break Latte',
+    cost: 12,
+    status: 'Ready to claim',
+  },
+  {
+    reward: 'Ink Shot Espresso',
+    cost: 12,
+    status: 'Redeemed last week',
+  },
+  {
+    reward: 'Speed Line Cold Brew',
+    cost: 18,
+    status: 'Unlocked for weekend drop',
+  },
+]
 
 const app = document.querySelector('#app')
 
-app.innerHTML = `
+let grid = null
+let modal = null
+let modalImage = null
+let modalCategory = null
+let modalTitle = null
+let modalPrice = null
+let modalDescription = null
+let filterButtons = []
+
+function renderHomePage() {
+  return `
   <div class="page-shell">
     <header class="topbar">
       <a class="logo-mark" href="#hero" aria-label="MangaHouse home">
-        <span class="logo-ring">
-          <span class="logo-kanji">MH</span>
-        </span>
+        <img class="logo-image" src="${logoPath}" alt="MangaHouse logo" />
         <span class="logo-copy">
           <strong>MangaHouse</strong>
           <span>A home for manga and coffee</span>
@@ -223,6 +263,61 @@ app.innerHTML = `
             </div>
           </article>
         </aside>
+
+        <div class="collab-panel panel reveal" aria-label="Collaboration with Exposed Layers">
+          <div class="collab-copy">
+            <p class="eyebrow">Collaboration</p>
+            <h2>Exposed Layers x MangaHouse</h2>
+            <p>
+              We are teaming up with Exposed Layers on limited-run NFC T-shirts that turn every tap into a reward.
+              Each time a customer taps the chip in the shirt, a Layer Bean is added to their collab balance and
+              collected beans can be redeemed for free coffee at MangaHouse.
+            </p>
+            <div class="collab-stats" aria-label="How the collaboration redemption works">
+              <article class="collab-stat">
+                <strong>1 tap</strong>
+                <span>adds 1 Layer Bean to your shirt profile</span>
+              </article>
+              <article class="collab-stat">
+                <strong>12 beans</strong>
+                <span>redeem one house coffee from the collab menu</span>
+              </article>
+              <article class="collab-stat">
+                <strong>Live perks</strong>
+                <span>unlock menu drops, collab stories, and special event rewards</span>
+              </article>
+            </div>
+            <div class="hero-actions collab-actions">
+              <a class="action action-secondary" href="#redeem">Redeem Coffee</a>
+            </div>
+          </div>
+          <div class="collab-gallery" role="list" aria-label="Exposed Layers NFC shirt mockups">
+            <figure class="collab-shot" role="listitem">
+              <img
+                src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?auto=format&fit=crop&w=900&q=80"
+                alt="Dummy white Exposed Layers collaboration T-shirt mockup"
+                loading="lazy"
+              />
+              <figcaption>NFC Tee 01</figcaption>
+            </figure>
+            <figure class="collab-shot" role="listitem">
+              <img
+                src="https://images.unsplash.com/photo-1503341504253-dff4815485f1?auto=format&fit=crop&w=900&q=80"
+                alt="Dummy black Exposed Layers collaboration T-shirt mockup"
+                loading="lazy"
+              />
+              <figcaption>NFC Tee 02</figcaption>
+            </figure>
+            <figure class="collab-shot" role="listitem">
+              <img
+                src="https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?auto=format&fit=crop&w=900&q=80"
+                alt="Dummy oversized Exposed Layers collaboration T-shirt mockup"
+                loading="lazy"
+              />
+              <figcaption>NFC Tee 03</figcaption>
+            </figure>
+          </div>
+        </div>
       </section>
 
       <section class="menu-section" id="menu">
@@ -315,20 +410,180 @@ app.innerHTML = `
   </div>
 `
 
-const grid = document.querySelector('#product-grid')
-const modal = document.querySelector('#product-modal')
-const modalImage = modal.querySelector('.modal-media')
-const modalCategory = modal.querySelector('#modal-category')
-const modalTitle = modal.querySelector('#modal-title')
-const modalPrice = modal.querySelector('#modal-price')
-const modalDescription = modal.querySelector('#modal-description')
-const filterButtons = [...document.querySelectorAll('.filter-chip')]
+}
+
+function renderRedeemPage() {
+  const progressPercent = Math.min(
+    100,
+    Math.round((redeemProfile.totalBeans / redeemProfile.nextRewardAt) * 100),
+  )
+
+  return `
+  <div class="page-shell redeem-shell">
+    <header class="topbar">
+      <a class="logo-mark" href="#hero" aria-label="MangaHouse home">
+        <img class="logo-image" src="${logoPath}" alt="MangaHouse logo" />
+        <span class="logo-copy">
+          <strong>MangaHouse</strong>
+          <span>A home for manga and coffee</span>
+        </span>
+      </a>
+
+      <nav class="topnav" aria-label="Primary">
+        <a href="#hero">Home</a>
+        <a href="#visit">Visit</a>
+        <a href="#redeem">Redeem</a>
+      </nav>
+    </header>
+
+    <main class="redeem-page">
+      <section class="redeem-hero panel ink-panel reveal">
+        <div>
+          <p class="eyebrow">Exposed Layers loyalty</p>
+          <h1>Redeem your collab taps for coffee.</h1>
+          <p class="hero-text">
+            Mock member profile for the NFC T-shirt campaign. Every shirt tap adds Layer Beans and every 12 beans
+            can be exchanged for a house coffee at MangaHouse.
+          </p>
+          <div class="hero-actions">
+            <a class="action action-secondary" href="#hero">Back to home</a>
+          </div>
+        </div>
+
+        <div class="redeem-card-stack">
+          <article class="redeem-profile-card panel">
+            <p class="mini-label">Fake member</p>
+            <h2>${redeemProfile.userName}</h2>
+            <p class="section-copy">
+              Shirt ID ${redeemProfile.shirtId} • ${redeemProfile.tier} • Member since ${redeemProfile.memberSince}
+            </p>
+            <dl class="redeem-profile-grid">
+              <div>
+                <dt>Last tap</dt>
+                <dd>${redeemProfile.lastTap}</dd>
+              </div>
+              <div>
+                <dt>Favorite drink</dt>
+                <dd>${redeemProfile.favoriteDrink}</dd>
+              </div>
+            </dl>
+          </article>
+        </div>
+      </section>
+
+      <section class="redeem-dashboard reveal">
+        <div class="redeem-metrics">
+          <article class="redeem-metric panel">
+            <p class="mini-label">This month</p>
+            <strong>${redeemProfile.tapsThisMonth}</strong>
+            <span>T-shirt taps recorded</span>
+          </article>
+          <article class="redeem-metric panel accent-panel">
+            <p class="mini-label">Available now</p>
+            <strong>${redeemProfile.redeemableCoffees}</strong>
+            <span>Redeemable coffees</span>
+          </article>
+          <article class="redeem-metric panel">
+            <p class="mini-label">Layer Beans</p>
+            <strong>${redeemProfile.totalBeans}</strong>
+            <span>Total saved on profile</span>
+          </article>
+        </div>
+
+        <div class="redeem-layout">
+          <article class="redeem-wallet panel">
+            <div class="redeem-wallet-header">
+              <div>
+                <p class="eyebrow">Coffee wallet</p>
+                <h2>Ready rewards</h2>
+              </div>
+              <span class="speech-tag">12 beans per coffee</span>
+            </div>
+            <p class="section-copy">
+              Aiko has enough points to claim up to ${redeemProfile.redeemableCoffees} drinks today. This mock button
+              simulates the checkout handoff for in-store redemption.
+            </p>
+            <button class="redeem-cta" type="button">Redeem 1 Coffee</button>
+            <div class="progress-track" aria-label="Progress to next reward">
+              <span class="progress-fill" style="width: ${progressPercent}%"></span>
+            </div>
+            <p class="progress-copy">${redeemProfile.totalBeans} / ${redeemProfile.nextRewardAt} beans toward the next bonus reward.</p>
+          </article>
+
+          <article class="redeem-history panel">
+            <p class="eyebrow">Reward activity</p>
+            <h2>Recent unlocks</h2>
+            <div class="redeem-history-list" role="list">
+              ${redeemHistory
+                .map(
+                  (entry) => `
+                    <div class="redeem-history-item" role="listitem">
+                      <div>
+                        <strong>${entry.reward}</strong>
+                        <p>${entry.status}</p>
+                      </div>
+                      <span>${entry.cost} beans</span>
+                    </div>
+                  `,
+                )
+                .join('')}
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+`
+}
+
+function cacheHomeElements() {
+  grid = document.querySelector('#product-grid')
+  modal = document.querySelector('#product-modal')
+  modalImage = modal?.querySelector('.modal-media') ?? null
+  modalCategory = modal?.querySelector('#modal-category') ?? null
+  modalTitle = modal?.querySelector('#modal-title') ?? null
+  modalPrice = modal?.querySelector('#modal-price') ?? null
+  modalDescription = modal?.querySelector('#modal-description') ?? null
+  filterButtons = [...document.querySelectorAll('.filter-chip')]
+}
+
+function getCurrentRoute() {
+  return window.location.hash === '#redeem' ? 'redeem' : 'home'
+}
+
+function renderApp() {
+  document.body.classList.remove('modal-open')
+  activeProductId = null
+  lastTrigger = null
+
+  app.innerHTML = getCurrentRoute() === 'redeem' ? renderRedeemPage() : renderHomePage()
+
+  if (getCurrentRoute() === 'home') {
+    cacheHomeElements()
+    renderProducts()
+    syncFilterButtons()
+    return
+  }
+
+  grid = null
+  modal = null
+  modalImage = null
+  modalCategory = null
+  modalTitle = null
+  modalPrice = null
+  modalDescription = null
+  filterButtons = []
+}
 
 let activeCategory = 'All'
 let activeProductId = null
 let lastTrigger = null
 
 function renderProducts() {
+  if (!grid) {
+    return
+  }
+
   const visibleProducts =
     activeCategory === 'All'
       ? products
@@ -358,6 +613,10 @@ function renderProducts() {
 }
 
 function syncFilterButtons() {
+  if (!filterButtons.length) {
+    return
+  }
+
   filterButtons.forEach((button) => {
     const isActive = button.dataset.category === activeCategory
     button.classList.toggle('is-active', isActive)
@@ -366,6 +625,10 @@ function syncFilterButtons() {
 }
 
 function openModal(productId, trigger) {
+  if (!modal || !modalImage || !modalCategory || !modalTitle || !modalPrice || !modalDescription) {
+    return
+  }
+
   const product = products.find((item) => item.id === productId)
 
   if (!product) {
@@ -388,6 +651,10 @@ function openModal(productId, trigger) {
 }
 
 function closeModal() {
+  if (!modal) {
+    return
+  }
+
   if (!modal.classList.contains('is-open')) {
     return
   }
@@ -430,5 +697,6 @@ document.addEventListener('keydown', (event) => {
   }
 })
 
-renderProducts()
-syncFilterButtons()
+window.addEventListener('hashchange', renderApp)
+
+renderApp()
